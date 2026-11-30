@@ -1,5 +1,38 @@
 # Change Log
 
+## 0.8.8
+
+- HetaImporter compat changed to 0.3
+- heta-compiler updated to v0.12.3
+- re-export SpecialFunctions for model expressions
+- change DEvent handling to trigger on false-to-true transitions using ContinuousCallback with root finding disabled
+- fixes annoying "sigma not found" message
+
+## 0.8.7
+
+- HetaImporter compat changed to 0.2
+- heta-compiler updated to v0.12.2
+
+## 0.8.6
+
+- Update Installation section of the docs
+- Add `states` field to `Model` struct
+
+## 0.8.5
+
+- Add `HetaImporter` as a dependency and reexport it from `HetaSimulator`.
+- Delegate Heta model compilation to `HetaImporter.build_julia_file`.
+
+## 0.8.4
+
+- Heta compiler updated to 0.12.0
+- `atStart` option added to events
+- `VectorContinuousCallback` used to support simultaneous `CEvent` execution
+- `SciMLBase` updated to v3
+- `OrdinaryDiffEq` updated to v7
+- `OrdinaryDiffEq` dep replaced with certain solvers (docs updated)
+- `Sundials` dep removed
+
 ## 0.8.3
 
 - Heta compiler updated to 0.11.1

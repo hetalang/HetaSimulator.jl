@@ -5,8 +5,11 @@ observables(sim::Simulation) = collect(LabelledArrays.symnames(eltype(sim.vals.u
 observables(sim::MCResult) = observables(sim[1])
 #parameters(sim::SimResult) = sim.scenario.prob.p
 
-@inline Base.getindex(sim::Simulation, I...) = Base.getindex(sim.vals, :, I...)
-@inline Base.getindex(sim::Simulation, i::Symbol,::Colon) = [sim.vals[j][i] for j in 1:length(sim.vals)]
+@inline Base.getindex(sim::Simulation, i::Integer) = vals(sim)[i]
+@inline Base.getindex(sim::Simulation, I::AbstractVector{<:Integer}) = vals(sim)[I]
+@inline Base.getindex(sim::Simulation, ::Colon, i::Integer) = vals(sim)[i]
+@inline Base.getindex(sim::Simulation, I...) = Base.getindex(sim.vals, I...)
+@inline Base.getindex(sim::Simulation, i::Symbol,::Colon) = [vals(sim)[j][i] for j in 1:length(sim)]
 @inline Base.getindex(sr::SimResult, I...) = sr.sim[I...]
 @inline Base.getindex(mc::MCResult, I...) = mc.sim[I...]
 
@@ -49,6 +52,12 @@ Converts simulation results of type `SimResult`, `MCResult`, etc  to `DataFrame`
 
 Example: `DataFrame(s)`
 
+For `SimResult` and `MCResult`, scenario metadata is included on every row: a non-`nothing`
+`group` adds a `group` column of symbols, and each tag adds a Boolean
+`tags.<tag>` column containing `true`. Unset metadata adds no columns.
+When combining results from multiple scenarios, absent metadata columns are
+filled with `missing` (including absent tags, which are not filled with `false`).
+
 Arguments:
 
 - `s` : simulation results of type [`SimResult`](@ref), [`MCResult`](@ref) or `Vector` containing them
@@ -57,17 +66,17 @@ Arguments:
 """
 function DataFrame(sr::SimResult; kwargs...)
   df = DataFrame(sr.sim; kwargs...)
+  return add_scenario_metadata!(df, sr.scenario)
+end
 
-  # XXX: experimental option, currently group column is more useful
-  if length(sr.scenario.tags) > 0
-    for tag in sr.scenario.tags
-      df[:,"tags.$tag"] .= true
-    end
+function add_scenario_metadata!(df::DataFrame, scenario::Scenario)
+  for tag in scenario.tags
+    df[:,"tags.$tag"] .= true
   end
 
   # group column
-  if !isnothing(sr.scenario.group)
-    df.group .= sr.scenario.group
+  if !isnothing(scenario.group)
+    df.group .= scenario.group
   end
 
   return df
@@ -101,7 +110,7 @@ function DataFrame(mcr::MCResult; itercol=true, kwargs...)
       append!(df, DataFrame(mcr[i]; iter=(itercol ? i : nothing), kwargs...))
     end
   end
-  return df
+  return add_scenario_metadata!(df, mcr.scenario)
 end
 
 function DataFrame(mcr::Pair{Symbol,S}; kwargs...) where S<:MCResult

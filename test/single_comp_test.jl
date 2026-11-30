@@ -1,9 +1,8 @@
-platform = load_platform("$HetaSimulatorDir/test/examples/single_comp", rm_out = false);
+platform = load_platform("$HetaSimulatorDir/test/examples/single_comp", ir_format=:julia)
 model = platform.models[:nameless];
 @test test_show(platform)
 @test test_show(model)
-
-@test isfile("$HetaSimulatorDir/test/examples/single_comp/_julia/model.jl")
+@test states(model) == [:A, :B]
 
 # Wrong input tests
 ## no saveat or tspan

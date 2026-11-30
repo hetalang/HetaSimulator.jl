@@ -16,9 +16,13 @@ The first row is intended for headers which clarify the columns meaning. The seq
 
 - `parameters.<id>` (optional) : a `Float64` value which updates and fixes the value of model's `Const` with the corresponding id. Missing value does not updates the parameter's value and is ignored.
 
-- `saveat[]` (* optional) : a set of `Float64` values separated by semicolons. The values states the time points for simulated output.
+- `saveat[]` (optional) : time points for simulated output. Supports a single number (`10`), values separated by semicolons (`0;2;10`), and ranges written as `start:stop` (step size 1, for example `0:10`) or `start:step:stop` (for example `0:0.5:10`). Values and ranges can be combined using semicolons, for example `0:0.5:5;7;10`. All time points are parsed as `Float64`. A missing cell or omitted column saves the solution at time points reached by the solver.
 
 - `observables[]` (optional) : a set of `String` separated by semicolon. Model Records that will be saved as simulation results. If not set the default observables will be used (`output: true` property in Heta notation).
+
+- `group` (optional) : a single label, converted to a Julia `Symbol` when the scenario is added to the platform. A missing cell or omitted column gives `nothing`. Use it to organize scenarios into groups with one label per scenario, which can then be used for filtering and plotting results.
+
+- `tags[]` (optional) : labels separated by semicolons, converted to a vector of Julia `Symbol`s when the scenario is added to the platform. A missing cell or omitted column gives `Symbol[]`. Use them to assign multiple labels to each scenario, which can then be used for filtering and plotting results.
 
 - `events_active.<id>` (optional) : a `Bool` value which updates turns on and off events in model. The `id` is switcher identifier in the Heta file. If it is not set the `switcher.active` state from Heta model will be used.
 
