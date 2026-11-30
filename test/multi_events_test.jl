@@ -13,13 +13,13 @@ t_sw3 = df1.t[findfirst(>(0.9), diff(df1.s3)) + 1]
 @test last_saved(res1, t_sw3, :s3) ≈ 1.5
 @test res1(t_sw3, :s3) ≈ 0.5
 
-# HetaImporter 0.3.1 uses separate ContinuousCallbacks. SciML currently drops
-# the second root when sw3 and sw4 cross simultaneously. Record the upstream
-# limitation explicitly, and verify that the adapter matches a native solve.
+# Both simultaneous roots are handled by the importer's vector callback.
+# The adapter must preserve the native solution's event effects.
 native = solve(ODEProblem(m, (0., 1200.); p=[:threeshold=>0.5]),
     HetaSimulator.DEFAULT_ALG; reltol=1e-3, abstol=1e-6)
 @test maximum(diff(res1[:s4,:])) == maximum(diff(native[:s4]))
-@test_broken maximum(diff(res1[:s4,:])) ≈ 1.0
+@test maximum(diff(res1[:s4,:])) ≈ 1.0
+@test last_saved(res1, t_sw3, :s4) ≈ 1.5
 
 only_sw4 = sim(Scenario(m, (0., 1200.); parameters=[:threeshold=>0.5],
     events_active=[:sw3=>false]))
