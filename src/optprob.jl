@@ -8,6 +8,7 @@ const DEFAULT_FITTING_ABSTOL = 1e-8
       scenario_pairs::AbstractVector{Pair{Symbol, C}},
       parameters_fitted::AbstractVector{<:Pair{Symbol,<:Real}};
       parameters::Union{Nothing, Vector{P}}=nothing,
+      estimate::AbstractVector{Bool}=trues(length(parameters_fitted)),
       alg=DEFAULT_ALG,
       reltol=DEFAULT_FITTING_RELTOL,
       abstol=DEFAULT_FITTING_ABSTOL,
@@ -29,15 +30,16 @@ const DEFAULT_FITTING_ABSTOL = 1e-8
   - `scenario_pairs` : vector of pairs containing names and scenarios of type [`Scenario`](@ref)
   - `parameters_fitted` : optimization parameters and their initial values
   - `parameters` : parameters, which overwrite both `Model` and `Scenario` parameters. Default is `nothing`
+  - `estimate` : Boolean mask in `parameters_fitted` order. Defaults to all `true`; `false` fixes the parameter at its supplied nominal value. At least one entry must be `true`. Names in `parameters` and `parameters_fitted` must not overlap, including fixed entries.
   - `alg` : ODE solver. See SciML docs for details. Default is `AutoTsit5(Rosenbrock23())`
   - `reltol` : relative tolerance. Default is 1e-6
   - `abstol` : absolute tolerance. Default is 1e-8
   - `parallel_type` : parallel setup. See SciML docs for details. Default is no parallelism: EnsembleSerial()
   - `adtype` : automatic differentiation type. See SciML docs for details. Default is `AutoForwardDiff()`
-  - `lbounds` : lower parameters bounds. See `Optimization.jl` docs for details. Default is `fill(0.0, length(parameters_fitted))`
-  - `ubounds` : upper parameters bounds. See `Optimization.jl` docs for details. Default is `fill(Inf, length(parameters_fitted))`
+  - `lbounds` : lower parameters bounds, with one entry per `parameters_fitted` (including fixed entries). See `Optimization.jl` docs for details. Default is `fill(0.0, length(parameters_fitted))`
+  - `ubounds` : upper parameters bounds, with one entry per `parameters_fitted` (including fixed entries). See `Optimization.jl` docs for details. Default is `fill(Inf, length(parameters_fitted))`
   - `scale`   : scale of the parameters (supports `:lin, :direct, :log, :log10`) to be used during fitting. Default is `fill(:lin, length(parameters_fitted))`.
-                `:direct` value is a synonym of `:lin`.
+                `:direct` value is a synonym of `:lin`. Bounds and scales for fixed entries are ignored.
   - `progress` : progress mode display. One of three values: `:silent`, `:minimal`, `:full`. Default is `:minimal`
   - `kwargs...` : other solver related arguments supported by SciMLBase.solve. See SciML docs for details
 """
@@ -45,6 +47,7 @@ function generate_optimization_problem(
   scenario_pairs::AbstractVector{Pair{Symbol, C}},
   parameters_fitted::AbstractVector{<:Pair{Symbol,<:Real}};
   parameters::Union{Nothing, Vector{P}}=nothing,
+  estimate::AbstractVector{Bool}=trues(length(parameters_fitted)),
   alg=DEFAULT_ALG,
   reltol=DEFAULT_FITTING_RELTOL,
   abstol=DEFAULT_FITTING_ABSTOL,
@@ -55,6 +58,15 @@ function generate_optimization_problem(
   scale = fill(:lin, length(parameters_fitted)),
   kwargs... # other arguments to sim
 ) where {C<:AbstractScenario, P<:Pair}
+
+  _validate_estimate(parameters_fitted, parameters, estimate)
+  for (name, values) in ((:lbounds, lbounds), (:ubounds, ubounds), (:scale, scale))
+    length(values) == length(parameters_fitted) ||
+      throw(ArgumentError("$name must have the same length as parameters_fitted."))
+  end
+  scale = scale[estimate]
+  lbounds = lbounds[estimate]
+  ubounds = ubounds[estimate]
 
   selected_scenario_pairs = Pair{Symbol,Scenario}[]
   for scenario_pair in scenario_pairs # iterate through scenarios names
@@ -71,6 +83,7 @@ function generate_optimization_problem(
     selected_scenario_pairs,
     parameters_fitted;
     parameters,
+    estimate,
     alg,
     reltol,
     abstol,
@@ -85,7 +98,7 @@ function generate_optimization_problem(
   end
 
   optf = OptimizationFunction(obj_func, adtype)
-  params0 = scale_params.(parameters_fitted .|> last .|> Float64, scale) # force convert to Float64
+  params0 = scale_params.(parameters_fitted[estimate] .|> last .|> Float64, scale) # force convert to Float64
   lb = scale_params.(lbounds, scale)
   ub = scale_params.(ubounds, scale)
 
@@ -105,25 +118,22 @@ end
 
   - `scenario_pairs` : vector of pairs containing names and scenarios of type [`Scenario`](@ref)
   - `parameters_fitted` : DataFrame with optimization parameters setup and their initial values, see [`read_parameters`](@ref)
+  - `parameters` : additional fixed parameters, with names distinct from all table rows. Default is `nothing`.
+  - `scale`, `lbounds`, `ubounds` : read from the table's `scale`, `lower`, and `upper` columns; passing these keywords raises `ArgumentError`.
   - `kwargs...` : other ODE solver and `fit` arguments supported by `generate_optimization_problem(scenario_pairs::Vector{<:Pair}, parameters_fitted::Vector{<:Pair}`
 """
 function generate_optimization_problem(
   scenario_pairs::AbstractVector{Pair{Symbol, C}},
   parameters_fitted::DataFrame;
+  parameters::Union{Nothing, Vector{P}}=nothing,
+  estimate::AbstractVector{Bool}=Bool.(parameters_fitted.estimate),
   kwargs...
-) where C<:AbstractScenario
-  
-  gdf = groupby(parameters_fitted, :estimate)
-  @assert haskey(gdf, (true,)) "No parameters to estimate."
-
-  parameters_fitted_ = gdf[(true,)].parameter .=> gdf[(true,)].nominal
-  lbounds = gdf[(true,)].lower
-  ubounds = gdf[(true,)].upper
-  scale = gdf[(true,)].scale
-  # fixed parameters
-  parameters = haskey(gdf, (false,)) ? gdf[(false,)].parameter .=> gdf[(false,)].nominal : nothing
-
-  generate_optimization_problem(scenario_pairs, parameters_fitted_; parameters, lbounds, ubounds, scale, kwargs...)
+) where {C<:AbstractScenario, P<:Pair}
+  _check_table_fitting_kwargs(kwargs)
+  params = parameters_fitted.parameter .=> parameters_fitted.nominal
+  generate_optimization_problem(scenario_pairs, params;
+    lbounds=parameters_fitted.lower, ubounds=parameters_fitted.upper,
+    scale=parameters_fitted.scale, parameters, estimate, kwargs...)
 end
 
 """

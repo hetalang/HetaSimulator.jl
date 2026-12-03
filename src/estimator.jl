@@ -8,11 +8,31 @@ normalize_params(v::AbstractVector{<:Pair{Symbol,<:Real}}) =
 _convert_namedtuple_values(::Type{T}, nt::NamedTuple) where {T} =
   NamedTuple{keys(nt)}(T.(Tuple(nt)))
 
+function _validate_estimate(parameters_fitted, parameters, estimate)
+  length(estimate) == length(parameters_fitted) ||
+    throw(ArgumentError("estimate must have the same length as parameters_fitted."))
+  any(estimate) || throw(ArgumentError("No parameters to estimate."))
+  names = first.(parameters_fitted)
+  isnothing(parameters) || append!(names, first.(parameters))
+  allunique(names) || throw(ArgumentError(
+    "Parameter names must be unique within and across parameters_fitted and parameters."))
+  return nothing
+end
+
+function _check_table_fitting_kwargs(kwargs)
+  for name in (:scale, :lbounds, :ubounds)
+    haskey(kwargs, name) && throw(ArgumentError(
+      "$name cannot be passed as a keyword with a parameters DataFrame; configure the table's scale, lower, and upper columns instead."))
+  end
+  return nothing
+end
+
 """
     function estimator(
       scenario_pairs::AbstractVector{Pair{Symbol, C}},
       parameters_fitted::AbstractVector{<:Pair{Symbol,<:Real}};
       parameters::Union{Nothing, Vector{P}}=nothing,
+      estimate::AbstractVector{Bool}=trues(length(parameters_fitted)),
       alg=DEFAULT_ALG,
       reltol=DEFAULT_FITTING_RELTOL,
       abstol=DEFAULT_FITTING_ABSTOL,
@@ -30,6 +50,7 @@ _convert_namedtuple_values(::Type{T}, nt::NamedTuple) where {T} =
   - `scenario_pairs` : vector of pairs containing names and scenarios of type [`Scenario`](@ref)
   - `parameters_fitted` : parameters and their nominal values that will be used as default
   - `parameters` : paramters, which overwrite both `Model` and `Scenario` parameters. Default is `nothing`
+  - `estimate` : Boolean mask in `parameters_fitted` order. Defaults to all `true`; `false` fixes the parameter at its supplied nominal value. At least one entry must be `true`. Names in `parameters` and `parameters_fitted` must not overlap, including fixed entries.
   - `alg` : ODE solver. See SciML docs for details. Default is AutoTsit5(Rosenbrock23())
   - `reltol` : relative tolerance. Default is 1e-6
   - `abstol` : relative tolerance. Default is 1e-8
@@ -38,15 +59,16 @@ _convert_namedtuple_values(::Type{T}, nt::NamedTuple) where {T} =
 
   Returns:
 
-    function(x=last.(parameters_fitted))
+    function(x=last.(parameters_fitted[estimate]))
   
-  The method returns anonimous function which depends on parameters vector in the same order as in `parameters_fitted`.
+  The method returns anonimous function which depends on estimated parameters only, in their order in `parameters_fitted`.
   This function is ready to be passed to optimizer routine or identifiability analysis.
 """
 function estimator(
   scenario_pairs::AbstractVector{Pair{Symbol, C}},
   parameters_fitted::AbstractVector{<:Pair{Symbol,<:Real}};
   parameters::Union{Nothing, Vector{P}}=nothing,
+  estimate::AbstractVector{Bool}=trues(length(parameters_fitted)),
   #parameters::Vector{Pair{Symbol, Float64}}=Pair{Symbol, Float64}[],
   alg=DEFAULT_ALG,
   reltol=DEFAULT_FITTING_RELTOL,
@@ -55,12 +77,14 @@ function estimator(
   kwargs... # other arguments to sim
 ) where {C<:AbstractScenario,P<:Pair}
 
-  parameters_fitted_norm = normalize_params(parameters_fitted)
+  _validate_estimate(parameters_fitted, parameters, estimate)
+  parameters_fitted_norm = normalize_params(parameters_fitted[estimate])
   parameters_norm = isnothing(parameters) ? Pair{Symbol,Float64}[] : normalize_params(parameters)
+  parameters_norm = vcat(parameters_norm, normalize_params(parameters_fitted[.!estimate]))
   fixed_parameters = NamedTuple(parameters_norm)
 
   # names of parameters used in fitting and saved in parameters field of solution
-  parameters_fitted_names = first.(parameters_fitted)
+  parameters_fitted_names = first.(parameters_fitted_norm)
 
   selected_scenario_pairs = Pair{Symbol,Scenario}[]
   for scenario_pair in scenario_pairs # iterate through scenarios names
@@ -169,21 +193,20 @@ end
 
   - `scenario_pairs` : vector of pairs containing names and scenarios of type [`Scenario`](@ref)
   - `parameters_fitted` : DataFrame with optimization parameters setup and their initial values, see [`read_parameters`](@ref)
+  - `parameters` : additional fixed parameters, with names distinct from all table rows. Default is `nothing`.
+  - `scale`, `lbounds`, `ubounds` : not accepted as keywords with a DataFrame. Estimator uses unscaled values and does not apply bounds or scales.
   - `kwargs...` : other arguments supported by `estimator`, see base method.
 """
 function estimator(
   scenario_pairs::AbstractVector{Pair{Symbol, C}},
   parameters_fitted::DataFrame;
+  parameters::Union{Nothing, Vector{P}}=nothing,
+  estimate::AbstractVector{Bool}=Bool.(parameters_fitted.estimate),
   kwargs...
-) where C<:AbstractScenario
-  
-  gdf = groupby(parameters_fitted, :estimate)
-  @assert haskey(gdf, (true,)) "No parameters to estimate."
-
-  parameters_fitted = gdf[(true,)].parameter .=> gdf[(true,)].nominal
-  parameters = haskey(gdf, (false,)) ? gdf[(false,)].parameter .=> gdf[(false,)].nominal : nothing
-
-  estimator(scenario_pairs, parameters_fitted; parameters, kwargs...)
+) where {C<:AbstractScenario, P<:Pair}
+  _check_table_fitting_kwargs(kwargs)
+  params = parameters_fitted.parameter .=> parameters_fitted.nominal
+  estimator(scenario_pairs, params; parameters, estimate, kwargs...)
 end
 
 """

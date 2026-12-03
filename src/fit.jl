@@ -8,6 +8,7 @@ const DEFAULT_FITTING_ABSTOL = 1e-8
       target,
       parameters_fitted::AbstractVector{<:Pair{Symbol,<:Real}};
       parameters::Union{Nothing, Vector{P}}=nothing,
+      estimate::AbstractVector{Bool}=trues(length(parameters_fitted)),
       alg=DEFAULT_ALG,
       reltol=DEFAULT_FITTING_RELTOL,
       abstol=DEFAULT_FITTING_ABSTOL,
@@ -25,7 +26,7 @@ const DEFAULT_FITTING_ABSTOL = 1e-8
       kwargs... 
     ) where {P<:Pair}
 
-  Fit parameters to experimental measurements. Returns `FitResult` type.
+  Fit parameters to experimental measurements. Returns `FitResult` containing only estimated parameters.
 
   Example: `fit([:x=>scn2, :y=>scn3, :z=>scn4], [:k1=>0.1,:k2=>0.2,:k3=>0.3])`
 
@@ -34,6 +35,7 @@ const DEFAULT_FITTING_ABSTOL = 1e-8
   - `target` : can be a `Platform`, a vector of scenarios, or a vector of pairs (`Vector{Pair{Symbol,Scenario}}`), matching the accepted types of the `estimator` function.
   - `parameters_fitted` : can be a vector of pairs (`Vector{Pair{Symbol,<:Real}}`) or a `DataFrame` with parameter setup, as accepted by `estimator`.
   - `parameters` : parameters, which overwrite both `Model` and `Scenario` parameters. Default is `nothing`
+  - `estimate` : Boolean mask in `parameters_fitted` order. Defaults to all `true`; `false` fixes the parameter at its supplied nominal value. At least one entry must be `true`. Names in `parameters` and `parameters_fitted` must not overlap, including fixed entries.
   - `alg` : ODE solver. See SciML docs for details. Default is `AutoTsit5(Rosenbrock23())`
   - `reltol` : relative tolerance. Default is 1e-6
   - `abstol` : absolute tolerance. Default is 1e-8
@@ -44,10 +46,10 @@ const DEFAULT_FITTING_ABSTOL = 1e-8
   - `fit_alg` : fitting algorithm. See `Optimization.jl` docs for details. Default is `NLopt.LN_NELDERMEAD()`
   - `maxiters` : maximum number of objective evaluations. See `Optimization.jl` docs for details. Default is `1e4`
   - `maxtime` : maximum optimization time (in seconds). See `Optimization.jl` docs for details. Default is `nothing`
-  - `lbounds` : lower parameters bounds. See `Optimization.jl` docs for details. Default is `fill(0.0, length(parameters_fitted))`
-  - `ubounds` : upper parameters bounds. See `Optimization.jl` docs for details. Default is `fill(Inf, length(parameters_fitted))`
+  - `lbounds` : lower parameters bounds, with one entry per `parameters_fitted` (including fixed entries). See `Optimization.jl` docs for details. Default is `fill(0.0, length(parameters_fitted))`
+  - `ubounds` : upper parameters bounds, with one entry per `parameters_fitted` (including fixed entries). See `Optimization.jl` docs for details. Default is `fill(Inf, length(parameters_fitted))`
   - `scale`   : scale of the parameters (supports `:lin, :direct, :log, :log10`) to be used during fitting. Default is `fill(:lin, length(parameters_fitted))`.
-                `:direct` value is a synonym of `:lin`.
+                `:direct` value is a synonym of `:lin`. Bounds and scales for fixed entries are ignored.
   - `progress` : progress mode display. One of three values: `:silent`, `:minimal`, `:full`. Default is `:minimal`
   - `kwargs...` : other solver related arguments supported by SciMLBase.solve. See SciML docs for details
 """
@@ -55,6 +57,7 @@ function fit(
   target,
   parameters_fitted::AbstractVector{<:Pair{Symbol,<:Real}};
   parameters::Union{Nothing, Vector{P}}=nothing,
+  estimate::AbstractVector{Bool}=trues(length(parameters_fitted)),
   alg=DEFAULT_ALG,
   reltol=DEFAULT_FITTING_RELTOL,
   abstol=DEFAULT_FITTING_ABSTOL,
@@ -76,6 +79,7 @@ function fit(
     target,
     parameters_fitted;
     parameters=parameters,
+    estimate=estimate,
     alg=alg,
     reltol=reltol,
     abstol=abstol,
@@ -87,6 +91,8 @@ function fit(
     kwargs... # other arguments to sim
   )
 
+  parameters_fitted = parameters_fitted[estimate]
+  scale = scale[estimate]
   parameters_names = first.(parameters_fitted)
   prog = ProgressUnknown(; desc ="Fit counter:", spinner=false, enabled=progress!=:silent, showspeed=true)
   numiters = 0
@@ -133,20 +139,14 @@ end
 function fit(
   target,
   parameters_fitted::DataFrame;
+  parameters::Union{Nothing, Vector{P}}=nothing,
+  estimate::AbstractVector{Bool}=Bool.(parameters_fitted.estimate),
   kwargs...
-)
-  
-  gdf = groupby(parameters_fitted, :estimate)
-  @assert haskey(gdf, (true,)) "No parameters to estimate."
-
-  parameters_fitted_ = gdf[(true,)].parameter .=> gdf[(true,)].nominal
-  lbounds = gdf[(true,)].lower
-  ubounds = gdf[(true,)].upper
-  scale = gdf[(true,)].scale
-  # fixed parameters
-  parameters = haskey(gdf, (false,)) ? gdf[(false,)].parameter .=> gdf[(false,)].nominal : nothing
-
-  fit(target, parameters_fitted_; parameters, lbounds, ubounds, scale, kwargs...)
+) where {P<:Pair}
+  _check_table_fitting_kwargs(kwargs)
+  params = parameters_fitted.parameter .=> parameters_fitted.nominal
+  fit(target, params; lbounds=parameters_fitted.lower, ubounds=parameters_fitted.upper,
+    scale=parameters_fitted.scale, parameters, estimate, kwargs...)
 end
 
 
