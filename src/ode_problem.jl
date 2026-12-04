@@ -102,40 +102,52 @@ end
 
 function remake_prob(prob::ODEProblem, init_func::Function, params::NamedTuple; safetycopy=true)
   prob0 = safetycopy ? deepcopy(prob) : prob
-  nparams = length(params)
-  if nparams > 0
-    # if additional params are provided
-    # we shouldn't allow adding parameters, which are not in the model or scenario
-    (length(prob0.p.x[2]) != nparams) && resize!(prob0.p.x[2], nparams)
-    if eltype(params) <: ForwardDiff.Dual
-      prob0 = remake_prob_types(prob0, params)
-    end
-    # update parameters
-    #u0, dep_p0 = init_func(params)
-    #p0 = NamedArrayPartition(statics=dep_p0, constants=params)
-    init_func(prob0.u0, prob0.p.x[1], params)
-    @inbounds for i in 1:nparams
-      prob0.p.x[2][i] = params[i]
-    end
+  isempty(params) && return prob0
+
+  # Promote actual value types, preserving nested ForwardDiff Duals.
+  T = promote_type(
+    eltype(prob0.u0),
+    eltype(prob0.p.x[1]),
+    eltype(prob0.p.x[2]),
+    map(typeof, values(params))...
+  )
+  params_typed = NamedTuple{keys(params)}(T.(Tuple(params)))
+
+  if any(S -> S != T, (
+    eltype(prob0.u0),
+    eltype(prob0.p.x[1]),
+    eltype(prob0.p.x[2])
+  ))
+    prob0 = remake_prob_types(prob0, T)
+  end
+
+  # if additional params are provided
+  # we shouldn't allow adding parameters, which are not in the model or scenario
+  nparams = length(params_typed)
+  (length(prob0.p.x[2]) != nparams) && resize!(prob0.p.x[2], nparams)
+
+  # update parameters
+  init_func(prob0.u0, prob0.p.x[1], params_typed)
+  @inbounds for i in 1:nparams
+    prob0.p.x[2][i] = params_typed[i]
   end
   return prob0
 end
 
-function remake_prob_types(prob::ODEProblem, params::NamedTuple) 
-  T = eltype(params)
-  time_type = Float64
-  
+function remake_prob_types(prob::ODEProblem, ::Type{T}) where T
+
   scb_orig = prob.kwargs[:callback].discrete_callbacks[1].affect!
-  utype = promote_type(eltype(prob.u0), T)
+  time_type = eltype(scb_orig.saved_values.t)
 
   saved_values = SavedValues(
-    LArray{utype,1,Array{utype,1},observables(prob)},
+    LArray{T,1,Array{T,1},observables(prob)},
     time_type
   )
-  save_func = scb_orig.save_func
-  save_scope = scb_orig.save_scope
-  saveat = scb_orig.saveat_cache
-  scb_new = saving_wrapper(save_func, saved_values; saveat=saveat, save_scope=save_scope)
+  scb_new = saving_wrapper(
+    scb_orig.save_func, saved_values;
+    saveat=scb_orig.saveat_cache,
+    save_scope=scb_orig.save_scope
+  )
 
   cbs = list_callbacks(prob)
   cb_set = CallbackSet(scb_new,cbs[1]...,cbs[2]...)

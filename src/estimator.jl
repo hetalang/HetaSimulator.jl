@@ -5,9 +5,6 @@
 normalize_params(v::AbstractVector{<:Pair{Symbol,<:Real}}) =
     [k => float(val) for (k,val) in v]
 
-_convert_namedtuple_values(::Type{T}, nt::NamedTuple) where {T} =
-  NamedTuple{keys(nt)}(T.(Tuple(nt)))
-
 function _validate_estimate(parameters_fitted, parameters, estimate)
   length(estimate) == length(parameters_fitted) ||
     throw(ArgumentError("estimate must have the same length as parameters_fitted."))
@@ -118,12 +115,8 @@ function estimator(
   function prob_func(x) # x::
     function(prob, ctx) # internal_prob_func
       i = ctx.sim_id
-      #update_init_values(selected_prob[i], last(selected_scenario_pairs[i]).init_func, x)
       scn = last(selected_scenario_pairs[i])
-      T = eltype(x)
-      base_parameters = (T <: ForwardDiff.Dual) ? _convert_namedtuple_values(T, scn.parameters) : scn.parameters
-      fixed_parameters_i = (T <: ForwardDiff.Dual) ? _convert_namedtuple_values(T, fixed_parameters) : fixed_parameters
-      params_total = merge_strict(merge_strict(base_parameters, fixed_parameters_i), x)
+      params_total = merge_strict(merge_strict(scn.parameters, fixed_parameters), x)
       remake_prob(selected_prob[i], scn.init_func, params_total; safetycopy=true) #?safetycopy=false
     end
   end
