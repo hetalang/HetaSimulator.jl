@@ -1,5 +1,14 @@
 # Change Log
 
+## 0.8.9
+
+- Fix ForwardDiff gradients and Hessians through `sim` when parameter overrides mix `Dual` values with ordinary constants.
+- Unify parameter type promotion for simulation and estimation, preserving derivatives in states, parameters, and saved outputs.
+- Add an `estimate` mask to `fit`, `estimator`, and `generate_optimization_problem` to keep selected parameters fixed at their nominal values.
+- Fix handling of additional fixed `parameters` alongside `parameters_fitted`, including DataFrame inputs.
+- Validate parameter names, estimate masks, and bounds/scale vector lengths. Reject duplicate parameter names and conflicting bounds/scale keywords with DataFrame inputs.
+- Update parameter-table documentation and GitHub Actions workflows.
+
 ## 0.8.8
 
 - HetaImporter compat changed to 0.3
