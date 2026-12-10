@@ -34,8 +34,8 @@ function add_event(evt::TimeEvent, events_save::Tuple{Bool, Bool}=(false,false),
   function init_time_event(cb,u,t,integrator)
       ts = evt.condition_func(integrator.sol.prob.p.x[2], integrator.sol.prob.tspan)
       append!(tstops, _to_float.(ts)) # fix for Dual numbers
-      tf = integrator.sol.prob.tspan[2]
-      [add_tstop!(integrator, tstop) for tstop in tstops if tstop <= tf]
+      t0, tf = integrator.sol.prob.tspan
+      [add_tstop!(integrator, tstop) for tstop in tstops if t0 < tstop <= tf]
       #[add_tstop!(integrator, tstop) for tstop in tstops]
       if cb.condition(u, t, integrator)
         cb.affect!(integrator)
