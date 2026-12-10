@@ -6,8 +6,8 @@
     "packageVersion": "0.3.1"
   },
   "status": "completed-with-errors",
-  "startedAt": "2026-12-04T21:29:32.296Z",
-  "completedAt": "2026-12-04T22:06:52.490Z",
+  "startedAt": "2026-12-10T12:48:37.934Z",
+  "completedAt": "2026-12-10T13:32:12.243Z",
   "command": {
     "source": "cases/index.json",
     "target": "results/l3v1",
@@ -49,7 +49,7 @@
   },
   "environment": {
     "hetaVersion": "0.12.3",
-    "hetaSimulatorVersion": "0.8.9",
+    "hetaSimulatorVersion": "0.8.10",
     "testSuite": {
       "version": "3.5.0",
       "archiveUrl": "https://github.com/sbmlteam/sbml-test-suite/releases/download/3.5.0/semantic_tests_v3.5.0.zip",
@@ -12116,8 +12116,8 @@
             "time": 0.2,
             "variable": "S1",
             "expected": 0.06196212273334437,
-            "actual": 0.06608653409101607,
-            "absoluteError": 0.004124411357671699,
+            "actual": 0.06608653409101609,
+            "absoluteError": 0.004124411357671713,
             "tolerance": 0.00010619621227333445
           },
           {
@@ -57811,7 +57811,7 @@
       "simulationInputPath": "01814/simulation-input.json",
       "error": {
         "phase": "heta-load-simulation",
-        "message": "LoadError: TypeError: in NamedTuple, in name, expected Symbol, got a value of type Bool\nin expression starting at /tmp/jl_u0I7Z9/julia/model.jl:5",
+        "message": "LoadError: TypeError: in NamedTuple, in name, expected Symbol, got a value of type Bool\nin expression starting at /tmp/jl_P9CGzV/julia/model.jl:5",
         "exitCode": 0
       }
     },
@@ -57837,7 +57837,7 @@
       "simulationInputPath": "01816/simulation-input.json",
       "error": {
         "phase": "heta-load-simulation",
-        "message": "LoadError: TypeError: in NamedTuple, in name, expected Symbol, got a value of type Bool\nin expression starting at /tmp/jl_TCAWAQ/julia/model.jl:5",
+        "message": "LoadError: TypeError: in NamedTuple, in name, expected Symbol, got a value of type Bool\nin expression starting at /tmp/jl_sIMX90/julia/model.jl:5",
         "exitCode": 0
       }
     },

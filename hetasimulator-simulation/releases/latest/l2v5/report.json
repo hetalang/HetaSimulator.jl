@@ -6,8 +6,8 @@
     "packageVersion": "0.3.1"
   },
   "status": "completed-with-errors",
-  "startedAt": "2026-12-04T21:03:23.898Z",
-  "completedAt": "2026-12-04T21:29:26.364Z",
+  "startedAt": "2026-12-10T12:17:59.746Z",
+  "completedAt": "2026-12-10T12:48:31.038Z",
   "command": {
     "source": "cases/index.json",
     "target": "results/l2v5",
@@ -27,7 +27,7 @@
   },
   "environment": {
     "hetaVersion": "0.12.3",
-    "hetaSimulatorVersion": "0.8.9",
+    "hetaSimulatorVersion": "0.8.10",
     "testSuite": {
       "version": "3.5.0",
       "archiveUrl": "https://github.com/sbmlteam/sbml-test-suite/releases/download/3.5.0/semantic_tests_v3.5.0.zip",
@@ -28060,7 +28060,7 @@
       "simulationInputPath": "01814/simulation-input.json",
       "error": {
         "phase": "heta-load-simulation",
-        "message": "LoadError: syntax: invalid assignment location \"true\" around /tmp/jl_OBUq4V/julia/model.jl:81\nin expression starting at /tmp/jl_OBUq4V/julia/model.jl:5",
+        "message": "LoadError: syntax: invalid assignment location \"true\" around /tmp/jl_nV6ja1/julia/model.jl:81\nin expression starting at /tmp/jl_nV6ja1/julia/model.jl:5",
         "exitCode": 0
       }
     },
@@ -28086,7 +28086,7 @@
       "simulationInputPath": "01816/simulation-input.json",
       "error": {
         "phase": "heta-load-simulation",
-        "message": "LoadError: syntax: invalid assignment location \"false\" around /tmp/jl_09SIjJ/julia/model.jl:81\nin expression starting at /tmp/jl_09SIjJ/julia/model.jl:5",
+        "message": "LoadError: syntax: invalid assignment location \"false\" around /tmp/jl_l0BiTA/julia/model.jl:81\nin expression starting at /tmp/jl_l0BiTA/julia/model.jl:5",
         "exitCode": 0
       }
     },
