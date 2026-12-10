@@ -1,5 +1,9 @@
 # Change Log
 
+## 0.8.10
+
+- Fix for Warning: Verbosity toggle: dt_epsilon. Initial timestep too small
+
 ## 0.8.9
 
 - Fix ForwardDiff gradients and Hessians through `sim` when parameter overrides mix `Dual` values with ordinary constants.
