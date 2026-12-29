@@ -13,9 +13,10 @@ This object stores `HetaODESystem`s, `Scenario`s and `Measurement`s.
 The `Model`, `load_jlplatform`, and `load_jlmodel` APIs and the
 `save_scope` option have been removed. Result tables no longer contain an
 event-name `scope` column, and result lookups and measurements no longer accept
-scopes. `result(t, :variable)` selects the first saved row at that time.
-To access another row at a discontinuity, use its index, for example
-`result[:variable, findlast(==(t), times(result))]` for the last saved row.
+scopes. `result(t, :variable)` uses the pre-event value at a saved time,
+including for event-modified parameters and dependent outputs. Integer indexing
+and DataFrame exports retain native saved rows; parameter-dependent values in
+those rows use post-event parameter values.
 
 Results now store ordinary numeric vectors in a `DiffEqArray`, with observable
 names attached to the time series. Use `result[:A, i]` instead of

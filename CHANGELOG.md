@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+- Remove event-name scope from results and measurements. Legacy `scope` columns and `save_scope` options now raise migration errors.
+- Use pre-event values for result time lookups and event-time measurements.
+- Correct event-time lookups for event-modified parameters and dependent outputs using SciMLBase 3.63.10 or later.
+
 ## 0.8.8
 
 - HetaImporter compat changed to 0.3

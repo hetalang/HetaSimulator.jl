@@ -93,6 +93,7 @@ end
 # private function to add one measurement row into scenario 
 
 function _add_measurement!(scenario::Scenario, row::Any) # maybe not any
+  haskey(row, :scope) && throw(ArgumentError("scope is no longer supported; remove this column. Event-time measurements use pre-event values"))
   _t = row[:t]
   _val = row[:measurement]
 

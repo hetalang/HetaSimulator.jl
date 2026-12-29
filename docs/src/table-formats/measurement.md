@@ -19,6 +19,8 @@ The first row is the header. The sequence of columns may vary.
 
 Currently two probability types are available: `normal`, `lognormal`. This distributions can be used for the relevant types of error models.
 
+Measurements at an event time use the values before the event for both `prob.mean` and `prob.sigma`. Event-name `scope` is no longer supported; remove this column from legacy tables.
+
 ### prob.type: normal
 
 Each row in the table will be transformed into the corresponding component of log-likelihood function $-2ln(L)$.
@@ -87,9 +89,9 @@ These operations are equivalent to manually created `Measurement` objects.
 ```julia
 # dataone = Scenario(...)
 
-m1 = NormalMeasurementPoint(2, 8.461539334, :ode, :a, 1)
-m2 = NormalMeasurementPoint(4, 7.333333812, :ode, :a, 1.2)
-m3 = NormalMeasurementPoint(6, 6.470591567, :ode, :a, 2.2)
+m1 = NormalMeasurementPoint(2, 8.461539334, :a, 1.0, 1)
+m2 = NormalMeasurementPoint(4, 7.333333812, :a, 1.2, 1)
+m3 = NormalMeasurementPoint(6, 6.470591567, :a, 2.2, 1)
 
 push!(dataone.measurements, m1)
 push!(dataone.measurements, m2)

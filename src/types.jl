@@ -151,10 +151,11 @@ end
 ################################## SimResult ###########################################
 abstract type AbstractResult end
 
-struct Simulation{V}
+struct Simulation{V,S}
   vals::V
   parameters::NamedTuple
   status::Symbol
+  solution::S
 end
 
 # Native indexing evaluates observed expressions using the saved parameter history.
@@ -164,11 +165,13 @@ function Simulation(sol::SciMLBase.AbstractODESolution, params::NamedTuple, vars
     keys(model_parameters.discrete))
   # Discrete parameters have their own event-time grid; sample them on the ODE
   # grid. Keep direct state/observed indexing to preserve duplicate event rows.
-  columns = [id in parameter_ids ? [sol(t; idxs=id) for t in sol.t] : sol[id] for id in vars]
+  # Row indexing uses right-continuous parameter history. Time queries instead
+  # use the pre-event value on the retained native solution.
+  columns = [id in parameter_ids ? [sol(t; idxs=id, continuity=:right) for t in sol.t] : sol[id] for id in vars]
   T = isempty(columns) ? eltype(eltype(sol.u)) : promote_type(eltype.(columns)...)
   rows = [T[col[i] for col in columns] for i in eachindex(sol.t)]
   values = DiffEqArray(rows, copy(sol.t); variables=vars, independent_variables=[:t])
-  return Simulation(values, params, Symbol(sol.retcode))
+  return Simulation(values, params, Symbol(sol.retcode), sol)
 end
 
 status(s::Simulation) = s.status

@@ -60,6 +60,7 @@ function Scenario(
   saveat::Union{Nothing,AbstractVector}=nothing,
   kwargs...
 )
+  haskey(kwargs, :save_scope) && throw(ArgumentError("save_scope is no longer supported; remove this option. Time lookups use pre-event values"))
   parameters_norm = normalize_params(parameters)
   params_total = merge_strict(NamedTuple(HetaImporter.parameters(model).tunable), NamedTuple(parameters_norm))
   outputs = isnothing(observables) ? HetaSimulator.observables(model) : copy(observables)

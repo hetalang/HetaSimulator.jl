@@ -17,7 +17,11 @@ solat(sr::SimResult, args...) = solat(sr.sim, args...)
 function solat(sim::Simulation, t, idx=:)
   index = findfirst(==(t), sim.vals.t)
   isnothing(index) && throw(ArgumentError("No saved value at time $t"))
-  return idx isa Colon ? sim[index] : sim[idx, index]
+  ids = idx isa Colon ? observables(sim) : idx isa Union{Integer,AbstractVector{<:Integer}} ? observables(sim)[idx] : idx
+  # HetaImporter's observed-vector interface does not handle mixtures of
+  # discrete parameters and observed expressions; scalar queries handle both.
+  ids isa AbstractVector && return [sim.solution(t; idxs=id, continuity=:left) for id in ids]
+  return sim.solution(t; idxs=ids, continuity=:left)
 end
 
 (s::Simulation)(t, idx=:) = solat(s, t, idx)

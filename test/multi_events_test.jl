@@ -12,6 +12,7 @@ t_sw3 = df1.t[findfirst(>(0.9), diff(df1.s3)) + 1]
 @test last_saved(res1, 0., :s1) == 2.0
 @test last_saved(res1, t_sw3, :s3) ≈ 1.5
 @test res1(t_sw3, :s3) ≈ 0.5
+@test res1.sim.solution(t_sw3; idxs=:s3, continuity=:right) ≈ 1.5
 
 # Both simultaneous roots are handled by the importer's vector callback.
 # The adapter must preserve the native solution's event effects.

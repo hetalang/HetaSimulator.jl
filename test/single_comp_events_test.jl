@@ -10,3 +10,19 @@ scn1 = Scenario(model, (0.,4000.); observables=[:a0,:c1], events_active=[:sw=>tr
 s1 = sim(scn1)
 @test isapprox(s1(100.1, :a0)-s1(100., :a0), 1.0; atol=1e-2)
 @test isapprox(s1(100.1, :c1)-s1(100., :c1), 0.0; atol=1e-2)
+
+# The existing SimResult loss path must use pre-event parameter values.
+scn_event = Scenario(model, (0., 101.); observables=[:switch, :r_inj],
+    events_active=[:sw=>true, :sw_end=>true], saveat=[100., 100.1])
+event_result = sim(scn_event)
+@test event_result(100., :switch) == 0.
+@test event_result(100., :r_inj) == 0.
+@test event_result(100.1, :r_inj) == 10.
+data = DataFrame(t=[100., 100.1], measurement=[0., 10.])
+data[!, "prob.mean"] = [:r_inj, :r_inj]
+data[!, "prob.sigma"] = [1., 1.]
+add_measurements!(scn_event, data)
+@test loss(event_result, measurements(scn_event)) ≈ 2log(2pi)
+@test estimator([:event=>scn_event], [:dose=>10.])() ≈ 2log(2pi)
+sigma_point = HetaSimulator.NormalMeasurementPoint(100.1, 10., :r_inj, :switch, 1.)
+@test loss(event_result, [sigma_point]) ≈ log(2pi)
