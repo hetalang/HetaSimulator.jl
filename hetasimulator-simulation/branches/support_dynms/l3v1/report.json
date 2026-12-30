@@ -6,8 +6,8 @@
     "packageVersion": "0.3.1"
   },
   "status": "completed-with-errors",
-  "startedAt": "2026-11-20T09:14:52.298Z",
-  "completedAt": "2026-11-20T09:45:52.877Z",
+  "startedAt": "2026-12-30T13:56:35.812Z",
+  "completedAt": "2026-12-30T14:19:26.832Z",
   "command": {
     "source": "cases/index.json",
     "target": "results/l3v1",
@@ -48,8 +48,8 @@
     ]
   },
   "environment": {
-    "hetaVersion": "0.12.4",
-    "hetaSimulatorVersion": "0.8.8",
+    "hetaVersion": "0.12.5",
+    "hetaSimulatorVersion": "0.8.10",
     "testSuite": {
       "version": "3.5.0",
       "archiveUrl": "https://github.com/sbmlteam/sbml-test-suite/releases/download/3.5.0/semantic_tests_v3.5.0.zip",
@@ -12116,8 +12116,8 @@
             "time": 0.2,
             "variable": "S1",
             "expected": 0.06196212273334437,
-            "actual": 0.06608653409101609,
-            "absoluteError": 0.004124411357671713,
+            "actual": 0.06608653409101607,
+            "absoluteError": 0.004124411357671699,
             "tolerance": 0.00010619621227333445
           },
           {
@@ -30364,7 +30364,7 @@
       "comparison": {
         "status": "valid",
         "comparedValues": 204,
-        "maxAbsoluteError": 7.122909497468688e-10
+        "maxAbsoluteError": 7.026034470208626e-10
       },
       "simulationPlotPaths": [
         "00867/plot-001.png",
@@ -30386,7 +30386,7 @@
       "comparison": {
         "status": "valid",
         "comparedValues": 204,
-        "maxAbsoluteError": 0.0000025345141481114553
+        "maxAbsoluteError": 0.0000026835051341045357
       },
       "simulationPlotPaths": [
         "00868/plot-001.png",
@@ -30408,7 +30408,7 @@
       "comparison": {
         "status": "valid",
         "comparedValues": 204,
-        "maxAbsoluteError": 9.101940297989719e-8
+        "maxAbsoluteError": 9.21334287334874e-8
       },
       "simulationPlotPaths": [
         "00869/plot-001.png",
