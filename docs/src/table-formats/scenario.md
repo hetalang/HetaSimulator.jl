@@ -26,7 +26,7 @@ The first row is intended for headers which clarify the columns meaning. The seq
 
 - `events_active.<id>` (optional) : a `Bool` value which updates turns on and off events in model. The `id` is switcher identifier in the Heta file. If it is not set the `switcher.active` state from Heta model will be used.
 
-- `events_save.<id>` (optional, experimental) : a pair of `Bool` values divided by semicolon. This value set if it is required to save the output value before and after the event. If not set both: before and after values will be saved.
+- `events_save.<id>` (optional, experimental) : a pair of `Bool` values divided by semicolon, requesting output before and after the event. Missing cells and omitted columns use `false;false`.
 
 ## Loading to Platform
 

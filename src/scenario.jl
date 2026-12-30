@@ -19,7 +19,7 @@ const GROUP_HEADER = Symbol("group")
       group::Union{Symbol,Nothing} = nothing,
       parameters::AbstractVector{<:Pair{Symbol,<:Real}} = Pair{Symbol,Float64}[],
       events_active::Union{Nothing, Vector{Pair{Symbol,Bool}}} = Pair{Symbol,Bool}[],
-      events_save::Union{Tuple,Vector{Pair{Symbol, Tuple{Bool, Bool}}}} = (true,true),
+      events_save = (true,true),
       saveat::Union{Nothing,AbstractVector} = nothing,
 
     )
@@ -38,7 +38,7 @@ Arguments:
 - `group` : a single metadata label as a `Symbol`, or `nothing` (the default). When set, adds a `group` column containing that symbol to `DataFrame(sim(scenario))`.
 - `parameters` : `Vector` of `Pair`s containing parameters' names and values. Overwrites default model's values. Default is empty vector.
 - `events_active` : `Vector` of `Pair`s containing events' names and true/false values. Overwrites default model's values. Default is empty `Vector{Pair}`
-- `events_save` : `Tuple` or `Vector{Tuple}` marking whether to save solution before and after event. Default is `(true,true)` for all events
+- `events_save` : a `(Bool, Bool)` tuple for all events (default `(true,true)`), or a dictionary/vector of `Symbol => (Bool, Bool)` overrides. Events omitted from a collection use `(false,false)`; empty collections and `nothing` request no additional event saves. These flags control saving, not event activation. Continuous and condition-based events sharing a rootfinding mode combine their flags using OR and save before/after the whole simultaneous batch.
 - `saveat` : time points where the solution should be saved. Supports vectors, such as `[0, 2, 10]`, and ranges, such as `0:0.5:10` or `range(0, 10; length=101)`. The default `nothing` saves the solution at time points reached by the solver.
 
 
@@ -66,6 +66,7 @@ function Scenario(
   outputs = isnothing(observables) ? HetaSimulator.observables(model) : copy(observables)
   missing_outputs = setdiff(outputs, records(model))
   isempty(missing_outputs) || error("The following observables have not been found in the model: $missing_outputs")
+  # Expand the simulator's tuple default; HetaImporter leaves unspecified events unsaved.
   event_saves = events_save isa Tuple ? [id => events_save for id in switchers(model)] : events_save
   times = isnothing(saveat) ? Float64[] : collect(float.(saveat))
   prob = ODEProblem(model, tspan; p=[id => params_total[id] for id in constants(model)], events_active,

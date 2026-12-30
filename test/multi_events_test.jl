@@ -16,11 +16,21 @@ t_sw3 = df1.t[findfirst(>(0.9), diff(df1.s3)) + 1]
 
 # Both simultaneous roots are handled by the importer's vector callback.
 # The adapter must preserve the native solution's event effects.
-native = solve(ODEProblem(m, (0., 1200.); p=[:threeshold=>0.5]),
+native = solve(ODEProblem(m, (0., 1200.); p=[:threeshold=>0.5],
+    events_save=[id => (true, true) for id in switchers(m)]),
     HetaSimulator.DEFAULT_ALG; reltol=1e-3, abstol=1e-6)
 @test maximum(diff(res1[:s4,:])) == maximum(diff(native[:s4]))
 @test maximum(diff(res1[:s4,:])) ≈ 1.0
 @test last_saved(res1, t_sw3, :s4) ≈ 1.5
+
+# Saving preferences must not split simultaneous events into competing callbacks.
+for settings in ([:sw3 => (false, false), :sw4 => (true, true)],
+                 [:sw3 => (true, true), :sw4 => (false, false)])
+    mixed = sim(Scenario(m, (0., 1200.); parameters=[:threeshold=>0.5], events_save=settings))
+    @test maximum(diff(mixed[:s3,:])) ≈ 1.0
+    @test maximum(diff(mixed[:s4,:])) ≈ 1.0
+    @test last(mixed[:s4,:]) ≈ last(res1[:s4,:])
+end
 
 only_sw4 = sim(Scenario(m, (0., 1200.); parameters=[:threeshold=>0.5],
     events_active=[:sw3=>false]))

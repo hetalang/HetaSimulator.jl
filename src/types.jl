@@ -42,7 +42,7 @@ records(m::HetaODESystem) = unique(vcat(states(m), collect(keys(observed(m))),
 states(m::HetaODESystem) = collect(keys(equations(m)))
 switchers(m::HetaODESystem) = [id for group in events(m) for id in keys(group)]
 events_active(m::HetaODESystem) = [id => event.is_active for group in events(m) for (id, event) in group]
-events_save(m::HetaODESystem) = [id => (true, true) for id in switchers(m)]
+events_save(m::HetaODESystem) = [id => (false, false) for id in switchers(m)]
 observables(m::HetaODESystem) = copy(m.dynms.observables)
 
 # auxilary function to display first n components of Vector or Tuple
