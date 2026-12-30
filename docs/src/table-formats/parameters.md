@@ -27,7 +27,7 @@ To load the table into Julia environment as `DataFrame` one should use `read_par
 parameters_csv = read_parameters("./parameters.csv")
 ```
 
-Currently the table can be used only in `fit` method.
+The table can be used in `fit`, `estimator`, and `generate_optimization_problem`.
 
 ```julia
 fit_results = fit(p, parameters_csv)
@@ -65,3 +65,33 @@ res = fit(
     scale = [:log, :log, :log]
 )
 ```
+
+The same setup can also be supplied using an `estimate` mask:
+
+```julia
+res = fit(
+    p,
+    [:sigma_K => 0.1, :sigma_P => 0.1, :Kp_K_D => 5.562383e+01, :Kp_R_D => 5.562383e+01];
+    estimate = [true, true, true, false],
+    lbounds = fill(1e-6, 4),
+    ubounds = fill(1e3, 4),
+    scale = fill(:log, 4)
+)
+```
+
+For vector inputs, `estimate` defaults to all `true`; table inputs use the `estimate`
+column by default. The mask, bounds, and scales follow the full parameter order.
+Entries marked `false` keep their nominal values and their bounds and scales are ignored.
+At least one parameter must be estimated. Estimator arguments, optimization vectors,
+and fit results contain only estimated entries, in their original order.
+
+All three functions also accept additional fixed values through `parameters`, including
+when using a table. Both kinds of fixed values override model and scenario values.
+Names in `parameters` must not occur anywhere in `parameters_fitted`, even in rows
+marked `estimate=false`. Names must also be unique within each input;
+duplicate names within or across the inputs raise an `ArgumentError`.
+
+With DataFrame inputs, `scale`, `lbounds`, and `ubounds` keyword arguments are
+rejected. Set the table's `scale`, `lower`, and `upper` columns instead; `fit` and
+`generate_optimization_problem` read these columns. The `estimator` function
+accepts unscaled parameter values and does not apply bounds or scales.
