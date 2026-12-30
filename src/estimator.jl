@@ -46,7 +46,7 @@ end
 
   - `scenario_pairs` : vector of pairs containing names and scenarios of type [`Scenario`](@ref)
   - `parameters_fitted` : parameters and their nominal values that will be used as default
-  - `parameters` : paramters, which overwrite both `Model` and `Scenario` parameters. Default is `nothing`
+  - `parameters` : paramters, which overwrite both `HetaODESystem` and `Scenario` parameters. Default is `nothing`
   - `estimate` : Boolean mask in `parameters_fitted` order. Defaults to all `true`; `false` fixes the parameter at its supplied nominal value. At least one entry must be `true`. Names in `parameters` and `parameters_fitted` must not overlap, including fixed entries.
   - `alg` : ODE solver. See SciML docs for details. Default is AutoTsit5(Rosenbrock23())
   - `reltol` : relative tolerance. Default is 1e-6
@@ -94,30 +94,24 @@ function estimator(
   
   isempty(selected_scenario_pairs) && throw("No measurements points included in scenarios.")
   
-  # update saveat and initial values
+  # These templates are not solved or mutated; each evaluation copies its template.
   selected_prob = []
+  selected_parameters = []
   for scen_pair in selected_scenario_pairs
     scen = last(scen_pair)
-    prob_i = !isempty(parameters_norm) ? remake_prob(scen, fixed_parameters; safetycopy=true) : deepcopy(scen.prob)
-    prob_i = remake_saveat(prob_i, scen.measurements)
-    #=
-    prob_i = if !isnothing(parameters)
-      params_total_i = merge_strict(scen.parameters, NamedTuple(parameters))
-      u0, p0 = scen.init_func(params_total_i)
-      remake(prob_i; u0=u0, p=p0)
-    else
-      prob_i
-    end
-    =#
+    saveat = sort!(unique([dp.t for dp in scen.measurements]))
+    tspan = (first(scen.prob.tspan), convert(typeof(last(scen.prob.tspan)), last(saveat)))
+    prob_i = remake(scen.prob; saveat, tspan)
     push!(selected_prob, prob_i)
+    push!(selected_parameters, merge(scen.parameters, fixed_parameters))
   end
 
   function prob_func(x) # x::
     function(prob, ctx) # internal_prob_func
       i = ctx.sim_id
-      scn = last(selected_scenario_pairs[i])
-      params_total = merge_strict(merge_strict(scn.parameters, fixed_parameters), x)
-      remake_prob(selected_prob[i], scn.init_func, params_total; safetycopy=true) #?safetycopy=false
+      params_total = merge_strict(selected_parameters[i], x)
+      base = deepcopy(selected_prob[i])
+      remake(base; p=[id => params_total[id] for id in constants(base.f.sys)])
     end
   end
 
@@ -128,8 +122,8 @@ function estimator(
         @warn "Simulated scenario $i returned $(sol.retcode) status"
         return (Inf, false)
       end
-      sv = sol.prob.kwargs[:callback].discrete_callbacks[1].affect!.saved_values
-      simulation = Simulation(sv, merge(fixed_parameters, NamedTuple{Tuple(parameters_fitted_names)}(x)), sol.retcode)
+      result_parameters = merge(fixed_parameters, x)
+      simulation = Simulation(sol, result_parameters, observables(last(selected_scenario_pairs[i])))
       result = SimResult(simulation, last(selected_scenario_pairs[i]))
       loss_val = loss(result, result.scenario.measurements)
       (loss_val, false)
@@ -159,9 +153,6 @@ function estimator(
       trajectories = length(selected_scenario_pairs),
       reltol,
       abstol,
-      save_start = false, 
-      save_end = false, 
-      save_everystep = false, 
       kwargs...
     )
 

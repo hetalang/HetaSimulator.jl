@@ -76,7 +76,7 @@ x=sim([:x => scn1, :y=>scn2, :z=>scn3]; parameters=[:k1=>0.1]) |> plot
 
 ### load measurements from CSV
 #measurements_csv = read_measurements("$HetaSimulatorDir/cases/story_1/measurements.csv")
-measurements_csv = read_measurements("$HetaSimulatorDir/cases/story_1/measurements_no_scope.csv")
+measurements_csv = read_measurements("$HetaSimulatorDir/cases/story_1/measurements.csv")
 measurements_xlsx = read_measurements("$HetaSimulatorDir/cases/story_1/measurements.xlsx")
 scn4 = Scenario(model, (0,250); parameters = [:k2=>0.001, :k3=>0.04]);
 add_measurements!(scn4, measurements_csv; subset = [:scenario => :dataone])

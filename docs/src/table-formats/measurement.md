@@ -11,7 +11,6 @@ The first row is the header. The sequence of columns may vary.
 - `scenario` : a `String` value with `Scenario` identifier.
 - `t` : a `Float64` value equal to the time point of measured value
 - `measurement` : a `Float64` measured value
-- `scope` (optional): a `String` value which states a scope of simulation. Possible values are `ode_` or event identifier if the value was saved after applying the event. Default value is `ode_`
 - `prob.<id>` : a set of options to characterize the probability distribution. The supported `id`s depend on the distribution type. For `normal` and `lognormal` distributions the available headers are:
     - `prob.type` (optional) : a `String` declaring probability type. `normal` is default.
     - `prob.mean` : `Float64` value or `String` representing `@Const` or `@Record` id in the model. The value represents mean parameter in normal distribution.
@@ -19,6 +18,8 @@ The first row is the header. The sequence of columns may vary.
 - `weight` (optional): a `Float64` value representing the weight of the measurement. Default value is 1.
 
 Currently two probability types are available: `normal`, `lognormal`. This distributions can be used for the relevant types of error models.
+
+Measurements at an event time use the values before the event for both `prob.mean` and `prob.sigma`. Event-name `scope` is no longer supported; remove this column from legacy tables.
 
 ### prob.type: normal
 
@@ -43,14 +44,14 @@ Measurement table can be loaded into Julia environment as a `DataFrame` using `H
 ```julia
 measurements = read_measurements("measurements.csv")
 
-32×7 DataFrame
- Row │ t        measurement  scope   prob.mean  prob.sigma  scenario  prob.type 
-     │ Float64  Float64      Symbol  String     Float64     Symbol     Symbol    
+32×6 DataFrame
+ Row │ t  measurement  prob.mean  prob.sigma  scenario  prob.type
+     │ Float64  Float64  String  Float64  Symbol  Symbol
 ─────┼───────────────────────────────────────────────────────────────────────────
-   1 │     2.0     8.46154   ode_    a                1.0   dataone    normal
-   2 │     4.0     7.33333   ode_    a                1.2   dataone    normal
-   3 │     6.0     6.47059   ode_    a                2.2   dataone    normal
-  ⋮  │    ⋮          ⋮         ⋮         ⋮          ⋮           ⋮          ⋮
+   1 │ 2.0  8.46154  a  1.0  dataone  normal
+   2 │ 4.0  7.33333  a  1.2  dataone  normal
+   3 │ 6.0  6.47059  a  2.2  dataone  normal
+  ⋮  │ ⋮  ⋮  ⋮  ⋮  ⋮  ⋮
 ```
 
 The data frame can be loaded into platform using the `HetaSimulator.add_measurements!` method.
@@ -63,11 +64,11 @@ add_measurements!(platform, measurements)
 
 Loading file measurements.csv with the following content.
 
-t | measurement | scope | prob.mean | prob.sigma | scenario
----|---|---|---|---|---
-2 | 8.461539334 | ode_ | a | 1 | dataone
-4 | 7.333333812 | ode_ | a | 1.2 | dataone
-6 | 6.470591567 | ode_ | a | 2.2 | dataone
+t | measurement | prob.mean | prob.sigma | scenario
+---|---|---|---|---
+2 | 8.461539334 | a | 1 | dataone
+4 | 7.333333812 | a | 1.2 | dataone
+6 | 6.470591567 | a | 2.2 | dataone
 
 Read as `DataFrame` object.
 
@@ -88,9 +89,9 @@ These operations are equivalent to manually created `Measurement` objects.
 ```julia
 # dataone = Scenario(...)
 
-m1 = NormalMeasurementPoint(2, 8.461539334, :ode, :a, 1)
-m2 = NormalMeasurementPoint(4, 7.333333812, :ode, :a, 1.2)
-m3 = NormalMeasurementPoint(6, 6.470591567, :ode, :a, 2.2)
+m1 = NormalMeasurementPoint(2, 8.461539334, :a, 1.0, 1)
+m2 = NormalMeasurementPoint(4, 7.333333812, :a, 1.2, 1)
+m3 = NormalMeasurementPoint(6, 6.470591567, :a, 2.2, 1)
 
 push!(dataone.measurements, m1)
 push!(dataone.measurements, m2)
